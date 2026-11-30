@@ -37,6 +37,17 @@ test('direction changes the blur without moving the centered object', () => {
   assert.deepEqual(motionObjectCenter(MOTION_WIDTH, MOTION_HEIGHT, {}, 0.5), {x: MOTION_WIDTH / 2, y: MOTION_HEIGHT / 2});
 });
 
+test('subpixel motion changes small shutter angles instead of repeating the same raster', () => {
+  const small = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {direction: 'diagonal', speed: 16, shutter: 15});
+  const large = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {direction: 'diagonal', speed: 16, shutter: 60});
+  const zero = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {direction: 'diagonal', speed: 16, shutter: 0});
+  assert.notDeepEqual(small.shutter, large.shutter);
+  assert.notDeepEqual(small.blend, large.blend);
+  assert.notDeepEqual(small.shutter, small.blend);
+  assert.deepEqual(zero.single, zero.shutter);
+  assert.deepEqual(zero.single, zero.blend);
+});
+
 test('endpoint blend keeps separated positions instead of a continuous streak', () => {
   const frames = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {shutter: 360, speed: 96});
   assert.notDeepEqual(frames.shutter, frames.blend);

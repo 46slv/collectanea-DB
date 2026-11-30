@@ -88,24 +88,37 @@ function drawMotionObject(frame, width, height, options, phase) {
   const center = motionObjectCenter(width, height, o, phase);
   const objectWidth = 34;
   const objectHeight = 46;
-  const x0 = Math.max(0, Math.floor(center.x - objectWidth / 2));
-  const x1 = Math.min(width, Math.ceil(center.x + objectWidth / 2));
-  const y0 = Math.max(0, Math.floor(center.y - objectHeight / 2));
-  const y1 = Math.min(height, Math.ceil(center.y + objectHeight / 2));
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+  const left = center.x - objectWidth / 2;
+  const right = center.x + objectWidth / 2;
+  const top = center.y - objectHeight / 2;
+  const bottom = center.y + objectHeight / 2;
+  const xStart = Math.max(0, Math.floor(left));
+  const xEnd = Math.min(width, Math.ceil(right));
+  const yStart = Math.max(0, Math.floor(top));
+  const yEnd = Math.min(height, Math.ceil(bottom));
+  for (let y = yStart; y < yEnd; y++) for (let x = xStart; x < xEnd; x++) {
+    const overlapX = Math.min(x + 1, right) - Math.max(x, left);
+    const overlapY = Math.min(y + 1, bottom) - Math.max(y, top);
+    if (overlapX <= 0 || overlapY <= 0) continue;
+    const coverage = Math.min(1, overlapX * overlapY);
     const i = (y * width + x) * 4;
-    const border = x === x0 || x === x1 - 1 || y === y0 || y === y1 - 1;
-    const core = Math.abs(x - center.x) < 5 && Math.abs(y - center.y) < 7;
-    if (border) {
-      frame[i] = 82; frame[i + 1] = 50; frame[i + 2] = 34;
-    } else if (core) {
-      frame[i] = 48; frame[i + 1] = 42; frame[i + 2] = 72;
+    const lx = x + 0.5 - center.x;
+    const ly = y + 0.5 - center.y;
+    const edge = Math.min(objectWidth / 2 - Math.abs(lx), objectHeight / 2 - Math.abs(ly));
+    let r; let g; let b;
+    if (edge < 1) {
+      r = 82; g = 50; b = 34;
+    } else if (Math.abs(lx) < 5 && Math.abs(ly) < 7) {
+      r = 48; g = 42; b = 72;
     } else {
-      const t = (y - y0) / Math.max(1, y1 - y0 - 1);
-      frame[i] = 255;
-      frame[i + 1] = Math.round(178 + t * 38);
-      frame[i + 2] = Math.round(88 + t * 42);
+      const t = Math.min(1, Math.max(0, (ly + objectHeight / 2) / objectHeight));
+      r = 255;
+      g = Math.round(178 + t * 38);
+      b = Math.round(88 + t * 42);
     }
+    frame[i] = Math.round(frame[i] * (1 - coverage) + r * coverage);
+    frame[i + 1] = Math.round(frame[i + 1] * (1 - coverage) + g * coverage);
+    frame[i + 2] = Math.round(frame[i + 2] * (1 - coverage) + b * coverage);
     frame[i + 3] = 255;
   }
 }
