@@ -83,6 +83,12 @@ export function makeMotionBackground(width, height, pattern = 'bars') {
   return data;
 }
 
+function rectCoverage(x, y, left, right, top, bottom) {
+  const ox = Math.min(x + 1, right) - Math.max(x, left);
+  const oy = Math.min(y + 1, bottom) - Math.max(y, top);
+  return ox > 0 && oy > 0 ? Math.min(1, ox * oy) : 0;
+}
+
 function drawMotionObject(frame, width, height, options, phase) {
   const o = validateMotionOptions(options);
   const center = motionObjectCenter(width, height, o, phase);
@@ -96,29 +102,30 @@ function drawMotionObject(frame, width, height, options, phase) {
   const xEnd = Math.min(width, Math.ceil(right));
   const yStart = Math.max(0, Math.floor(top));
   const yEnd = Math.min(height, Math.ceil(bottom));
+  const innerLeft = left + 1;
+  const innerRight = right - 1;
+  const innerTop = top + 1;
+  const innerBottom = bottom - 1;
   for (let y = yStart; y < yEnd; y++) for (let x = xStart; x < xEnd; x++) {
-    const overlapX = Math.min(x + 1, right) - Math.max(x, left);
-    const overlapY = Math.min(y + 1, bottom) - Math.max(y, top);
-    if (overlapX <= 0 || overlapY <= 0) continue;
-    const coverage = Math.min(1, overlapX * overlapY);
+    const coverage = rectCoverage(x, y, left, right, top, bottom);
+    if (coverage <= 0) continue;
+    const innerCoverage = rectCoverage(x, y, innerLeft, innerRight, innerTop, innerBottom);
+    const borderCoverage = Math.max(0, coverage - innerCoverage);
     const i = (y * width + x) * 4;
     const lx = x + 0.5 - center.x;
     const ly = y + 0.5 - center.y;
-    const edge = Math.min(objectWidth / 2 - Math.abs(lx), objectHeight / 2 - Math.abs(ly));
-    let r; let g; let b;
-    if (edge < 1) {
-      r = 82; g = 50; b = 34;
-    } else if (Math.abs(lx) < 5 && Math.abs(ly) < 7) {
-      r = 48; g = 42; b = 72;
+    let innerR; let innerG; let innerB;
+    if (Math.abs(lx) < 5 && Math.abs(ly) < 7) {
+      innerR = 48; innerG = 42; innerB = 72;
     } else {
       const t = Math.min(1, Math.max(0, (ly + objectHeight / 2) / objectHeight));
-      r = 255;
-      g = Math.round(178 + t * 38);
-      b = Math.round(88 + t * 42);
+      innerR = 255;
+      innerG = Math.round(178 + t * 38);
+      innerB = Math.round(88 + t * 42);
     }
-    frame[i] = Math.round(frame[i] * (1 - coverage) + r * coverage);
-    frame[i + 1] = Math.round(frame[i + 1] * (1 - coverage) + g * coverage);
-    frame[i + 2] = Math.round(frame[i + 2] * (1 - coverage) + b * coverage);
+    frame[i] = Math.round(frame[i] * (1 - coverage) + 82 * borderCoverage + innerR * innerCoverage);
+    frame[i + 1] = Math.round(frame[i + 1] * (1 - coverage) + 50 * borderCoverage + innerG * innerCoverage);
+    frame[i + 2] = Math.round(frame[i + 2] * (1 - coverage) + 34 * borderCoverage + innerB * innerCoverage);
     frame[i + 3] = 255;
   }
 }

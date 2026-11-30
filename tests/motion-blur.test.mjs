@@ -48,6 +48,14 @@ test('subpixel motion changes small shutter angles instead of repeating the same
   assert.deepEqual(zero.single, zero.blend);
 });
 
+test('half-pixel endpoint motion blends border coverage into edge pixels', () => {
+  const frames = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {direction: 'horizontal', speed: 24, shutter: 15});
+  const red = (x) => frames.blend[(80 * MOTION_WIDTH + x) * 4];
+  assert.equal(frames.single[(80 * MOTION_WIDTH + 176) * 4], 255);
+  assert.ok(Math.abs(red(176) - 212) <= 2, `edge pixel should mix border coverage, got ${red(176)}`);
+  assert.ok(red(175) < red(176));
+});
+
 test('endpoint blend keeps separated positions instead of a continuous streak', () => {
   const frames = makeMotionBlur(MOTION_WIDTH, MOTION_HEIGHT, {shutter: 360, speed: 96});
   assert.notDeepEqual(frames.shutter, frames.blend);
