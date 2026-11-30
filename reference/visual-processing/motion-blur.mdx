@@ -1,0 +1,65 @@
+---
+sidebar_position: 28
+sidebar_label: モーションブラー
+title: モーションブラー（Motion Blur）— 時間方向のぼけを分けて見る
+description: シャッターが開いている間の移動を平均する時間方向のぼけ。単一フレーム、露出区間の積分、端点2枚ブレンドを384×160の教材で比較する。
+tags: [image-processing, motion-blur, temporal, frame-blending, reference]
+---
+
+import MotionBlurPlayground from '@site/src/components/MotionBlurPlayground';
+
+# モーションブラー（Motion Blur）— 時間方向のぼけを分けて見る
+
+モーションブラーは、**被写体やレイヤーが露出時間の間に占めた位置を、時間方向に平均したぼけ**です。静止画に対して1方向へ線状に平均する[方向性ブラー](./filters/directional-blur.mdx)とは違い、ここでは「同じ画面内で何かが動いた」という時間の情報を使います。
+
+After Effectsの公式資料も、1フレームは時間のサンプルであり、映画フィルムの1フレームは1/24秒の長さを持つと説明しています。コンピュータグラフィックスの1枚だけを見ると、動いている物体と止まっている物体の区別が付きにくく、動きを連続的ではなく段階的に見せてしまいます。モーションブラーは、その段階感を和らげるために使われます。
+
+## 触って比較する {#try-it}
+
+<MotionBlurPlayground />
+
+初期値は「縞模様と水平線」「水平」「1フレーム64 px」「シャッター角180°」です。まずシャッター角を **0° → 180° → 360°** と動かし、標識の縁が時間方向へ伸びる様子を見てください。次に移動方向を水平・斜め・垂直へ変え、ぼけの向きが移動方向へ追従するか確認します。
+
+「テスト画像」を夜景へ切り替えると、建物と窓は固定されたまま、動く標識だけがぼけることが分かります。03の「端点2枚ブレンド」は同じ露出区間の両端だけを平均するため、シャッター積分のような連続的な筋ではなく、離れた2つの像が半透明に重なりやすくなります。
+
+## 入力・出力・仕組み
+
+- **入力**：384×160 pxの表示用8-bit RGB画像。横方向の縞・水平線・地面、または夜景の建物と窓を自動生成します。
+- **動く物体**：幅34・高さ46 pxの暖色の標識。中心はフレーム内を一定速度で移動し、1フレームあたり16〜96 pxの範囲で設定できます。
+- **操作**：テスト画像2種、移動方向3種（水平・斜め右下・垂直下）、1フレームの移動量、シャッター角0〜360°。
+- **出力**：01単一フレーム、02シャッター積分、03端点2枚ブレンドの3画面。露出区間の割合と、単一フレームとの差分画素数を表示します。
+- **計算**：シャッター角 θ を露出区間 `span = θ / 360` として、フレーム時間の中央 `0.5` を中心に `0.5 - span/2` から `0.5 + span/2` までを24個の中間位相で標本化し、各位相で生成した画像を等重みで平均します。端点ブレンドは同じ区間の両端2枚だけを平均します。
+
+ここでの「シャッター角」は、円形シャッターが1フレームの間に開く角度を360°で表す考え方に合わせた教材上の値です。実際のカメラや編集ソフトが使う露出時間はフレームレートを含みます。たとえばAfter Effectsは90°を24 fps映像で1/96秒の露出として説明しますが、この教材にはfpsや実時間を入れていません。**角度の大小関係と、露出区間の前後関係を観察するための簡略モデル**です。
+
+## 何が観察できるか
+
+シャッター角0°では、露出区間の長さが0なので01・02・03はほぼ同じ単一フレームになります。角度を上げると、標識が露出中に通過した複数の位置が重なり、移動方向へ伸びた半透明な帯ができます。移動量を増やすと、同じシャッター角でも通過距離が長くなるため、ぼけも長くなります。
+
+固定背景が動かないことも重要です。この教材では背景画像は全位相で同じなので、平均しても変化しません。実際の映像では背景もカメラの移動や被写界深度で変化しますが、ここでは「動いた物体だけが時間方向に平均される」という最小の関係を分離しています。
+
+端点2枚ブレンドとの比較では、同じ露出区間でも標本の取り方で見え方が変わることが分かります。02は24個の中間位置を等しく重ねるため、通過した軌跡が連続的な帯に見えやすいです。03は両端の2枚だけなので、速い移動では2つの像が分離して見えることがあります。これは映像編集でいうフレームブレンドや、単純なコマ間補間との違いを考える入口にもなります。
+
+## 用途と制約
+
+- **使いどころ**：CGやアニメーションの「コマ送り」感を和らげる、移動する物体の速度感を出す、シャッター角や露出区間の考え方を学ぶ、フレームブレンドとの見え方の違いを比較する。
+- **できないこと**：回転、ズーム、加速・減速、カーブした軌道、遮蔽関係の変化、被写体ごとの速度差、手ブレ、被写界深度、ローリングシャッターは扱いません。
+- **ソフトとの関係**：After Effectsはコンポジション設定でShutter Angle・Shutter Phase・Samples per Frameなどを持ち、レイヤー単位のMotion Blurスイッチで有効化します。Pixel Motion Blur | CCは動きベクトルを解析して合成するエフェクトです。DaVinci ResolveのFusionでは、動きを作るノードのInspectorでMotion Blurを有効にし、ビューア側のグローバルMotion Blurは表示用の切り替えとして扱われます。ただし、この教材はそれらの内部実装や画素一致を再現しません。
+
+計算対象は**表示エンコードされた8-bit sRGB相当のRGB画像**です。HDR、リニア光、色管理、アルファ、深度、カメラの実露光、AE/Resolve/Fusionの特定バージョンの出力とは一致を保証しません。Canvasが使えない端末では描画結果を表示できません。
+
+[時間・動き・フレームの索引へ戻る](./index.md#temporal)。
+
+## 参考資料
+
+- [Adobe — After Effects Composition basics](https://helpx.adobe.com/after-effects/desktop/work-with-compositions/composition-settings/composition-basics.html)：Shutter angle・Shutter phase・Samples per frameなど、コンポジションのMotion Blur設定。
+- [Adobe — Assorted animation tools in After Effects](https://helpx.adobe.com/after-effects/desktop/animate-in-after-effects/assorted-animation-tools/assorted-animation-tools.html)：1フレームが時間のサンプルであること、レイヤー単位のMotion Blurスイッチ、プレビュー/出力の切り替え。
+- [Adobe — Time effects in After Effects](https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/list-of-effects/time-effects.html)：Pixel Motion Blur | CCが動きベクトルを使ってモーションブラーを合成する説明。
+- [Blackmagic Design — Fusion 21.1 Reference Manual](https://documents.blackmagicdesign.com/UserManuals/FusionManual.pdf)：FusionのTime Ruler / Transport ControlsとMotion Blur関連の公式マニュアル。
+- [MDN — CanvasRenderingContext2D.putImageData](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/putImageData)：計算した8-bit画像をCanvasへ表示する方法。
+
+確認：2026年12月1日。これらは機能と考え方の根拠であり、ソフト間の画素一致や実機検証を意味しません。
+
+## 関連表現
+
+[方向性ブラー](./filters/directional-blur.mdx)は静止画像を空間方向へ平均する処理です。[ガウシアンブラー](./filters/gaussian-blur.mdx)は全方向の空間ぼけ、[アンシャープマスク](./filters/unsharp-mask.mdx)はぼけとの差から輪郭を強調します。時間方向の残像や補間は、索引の[時間・動き・フレーム](./index.md#temporal)から関連項目をたどってください。
