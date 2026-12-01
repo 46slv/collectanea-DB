@@ -2161,6 +2161,59 @@ try {
     }
   });
 
+  await check('motion-blur-article-and-mobile', async () => {
+    await page.setViewportSize({width: 1440, height: 1000});
+    await go(route);
+    await page.getByRole('link', {name: '時間方向のぼけを操作して比較する'}).click();
+    await expect(page).toHaveURL(/\/reference\/visual-processing\/motion-blur\/?$/);
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({width, height: width === 1440 ? 1000 : 844});
+      await go('/reference/visual-processing/motion-blur');
+      await expect(page.locator('.theme-doc-markdown h1')).toHaveText('モーションブラー（Motion Blur）— 時間方向のぼけを分けて見る');
+      const widget = page.locator('[data-vp-motion="ready"]');
+      await expect(widget).toBeVisible();
+      const layout = await widget.evaluate((el) => {
+        const previews = el.querySelector('.vp-motion__previews');
+        const controls = el.querySelector('.vp-motion__controls');
+        return {
+          dom: Boolean(previews && controls &&
+            (previews.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING)),
+          visual: Boolean(previews && controls &&
+            previews.getBoundingClientRect().bottom <= controls.getBoundingClientRect().top),
+          panels: el.querySelectorAll('[data-vp-motion-panel] canvas').length,
+        };
+      });
+      assert.deepEqual(layout, {dom: true, visual: true, panels: 3});
+      const picture = (kind) => widget.locator('[data-vp-motion-panel="' + kind + '"] canvas')
+        .evaluate((canvas) => canvas.toDataURL());
+      const shutter = widget.getByRole('slider', {name: 'シャッター角'});
+      await expect(shutter).toHaveValue('180');
+      await expect(widget).toHaveAttribute('data-vp-motion-shutter', '180');
+      await expect.poll(async () => (await picture('shutter')) !== (await picture('single'))).toBe(true);
+      if (width === 1440) {
+        const initialBlur = await picture('shutter');
+        await shutter.focus();
+        await shutter.press('Home');
+        await expect(widget).toHaveAttribute('data-vp-motion-shutter', '0');
+        await expect.poll(() => picture('shutter')).toBe(await picture('single'));
+        await shutter.press('End');
+        await expect(widget).toHaveAttribute('data-vp-motion-shutter', '360');
+        await expect.poll(() => picture('shutter')).not.toBe(initialBlur);
+        const direction = widget.getByRole('combobox', {name: '移動方向'});
+        await direction.selectOption('vertical');
+        await expect(widget).toHaveAttribute('data-vp-motion-direction', 'vertical');
+        await expect.poll(() => picture('shutter')).not.toBe(initialBlur);
+        await widget.getByRole('button', {name: '初期値に戻す'}).click();
+        await expect(widget).toHaveAttribute('data-vp-motion-shutter', '180');
+        await expect(widget).toHaveAttribute('data-vp-motion-direction', 'horizontal');
+        await expect(widget.getByRole('combobox', {name: 'テスト画像'})).toHaveValue('bars');
+        await expect.poll(() => picture('shutter')).toBe(initialBlur);
+      }
+      await noOverflow();
+      if (width === 390) await shot('motion-blur-mobile');
+    }
+  });
+
   await check('no-runtime-or-resource-errors', async () => {
     assert.deepEqual(report.pageErrors, []);
     assert.deepEqual(report.resourceErrors, []);
