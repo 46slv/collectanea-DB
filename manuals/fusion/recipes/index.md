@@ -20,6 +20,7 @@ slug: /fusion/recipes
 - [Soft Glowで街灯の光だけを柔らかくにじませる](./recipes/compositing/soft-glow-for-isolated-highlights)
 - [ViewerのA/B Bufferで処理前後を比較する](./recipes/compositing/compare-before-after-with-viewer-wipe)
 - [ViewerのColor InspectorでRGBとAlphaを数値で確認する](./recipes/compositing/inspect-rgba-with-color-inspector)
+- [ViewerのHistogramで単色とグラデーションの明るさの分布を比べる](./recipes/compositing/compare-brightness-with-histogram)
 
 ## マスク（Masking）
 
@@ -111,14 +112,14 @@ slug: /fusion/recipes
 
 - [Deep 合成を2Dへ戻す](./recipes/deep/deep-merge-to-image)
 
-現在 **58 Recipe** です。
+現在 **59 Recipe** です。
 
 ## 表現の収集（実機検証待ち）
 
 - [定番VFX表現73件の調査](https://46slv.github.io/collectanea-DB/research/fusion-vfx-expressions/) — 粒子化・文字・遷移・グリッチ・光学・実写合成・時間・3Dを、完成映像から探す候補集です。
 - [スクリーンスペース・シルエット粒子化](https://46slv.github.io/collectanea-DB/research/fusion-vfx-expressions/screen-space-silhouette-dissolve/) — UE5の記事の方式とFusionの近似案を区別しています。
 
-これらはまだ記事化していない調査候補です。上の58件のRecipeにも実機未検証のものがあるため、各記事の`verification`と本文に記載された検証範囲を確認してください。
+これらはまだ記事化していない調査候補です。上の59件のRecipeにも実機未検証のものがあるため、各記事の`verification`と本文に記載された検証範囲を確認してください。
 
 ## 検証待ち
 
