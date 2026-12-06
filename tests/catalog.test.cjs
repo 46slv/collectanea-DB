@@ -113,3 +113,73 @@ test('one hundred material roots are projected without a component registry', ()
   assert.equal(data.materials.length, 100);
   assert.ok(data.materials.every((m) => m.pageCount === 1));
 });
+
+test('activating a tag from Type=Tag shows tagged pages and keeps the chosen tag', async () => {
+  const {filterSearchEntries, tagActivationState} = await import('../src/components/GlobalSearch/search-core.mjs');
+  const data = makeCatalog([
+    page('alpha', {tags: ['software'], summary: 'Alpha page', body: 'alpha'}),
+    page('beta', {tags: ['software'], summary: 'Beta page', body: 'beta'}),
+    page('gamma', {tags: ['camera'], summary: 'Gamma page', body: 'gamma'}),
+  ]);
+  const tagOnly = filterSearchEntries(data.search, {type: 'tag'});
+  assert.ok(tagOnly.every((entry) => entry.kind === 'tag'));
+  assert.deepEqual(tagOnly.map((entry) => entry.tag).sort(), ['camera', 'software']);
+  const tagEntry = tagOnly.find((entry) => entry.tag === 'software');
+  const next = tagActivationState(tagEntry, 'tag');
+  assert.deepEqual(next, {type: 'all', tag: 'software', query: ''});
+  const results = filterSearchEntries(data.search, next);
+  assert.deepEqual(results.filter((entry) => entry.kind !== 'tag').map((entry) => entry.id).sort(),
+    ['alpha', 'beta']);
+  assert.equal(results[0].kind, 'manual', 'Pages precede the tag row for keyboard selection');
+  assert.equal(filterSearchEntries(data.search, {type: 'tag', tag: 'software'}).length, 1,
+    'Before activation Type=Tag narrows to the tag row itself');
+});
+
+test('Fusion index filtering preserves whole groups for key/label matches and narrows child matches', async () => {
+  const {filterFusionIndex} = await import('../src/components/FusionIndexExplorer/filter-core.mjs');
+  const data = makeCatalog([
+    page('merge', {material: 'fusion', docType: 'node', termId: 'merge', summary: 'Merge node',
+      tasks: ['composite'], inputs: ['image', 'mask'], outputs: ['image']}),
+    page('blur', {material: 'fusion', docType: 'node', termId: 'blur', summary: 'Blur node',
+      tasks: ['composite'], inputs: ['image']}),
+  ]);
+  const tasks = data.indexes.tasks;
+  assert.equal(tasks.length, 1);
+  for (const query of ['composite', '合成する']) {
+    const result = filterFusionIndex(tasks, 'by-task', query);
+    assert.equal(result.length, 1);
+    assert.equal(result[0].count, 2);
+    assert.equal(result[0].items.length, 2);
+  }
+  const byTaskChild = filterFusionIndex(tasks, 'by-task', 'merge');
+  assert.equal(byTaskChild.length, 1);
+  assert.equal(byTaskChild[0].count, 1);
+  assert.deepEqual(byTaskChild[0].items.map((item) => item.title), ['merge']);
+  assert.deepEqual(filterFusionIndex(tasks, 'by-task', 'missing'), []);
+  assert.strictEqual(filterFusionIndex(tasks, 'by-task', ''), tasks);
+
+  const dataTypes = data.indexes.dataTypes;
+  for (const query of ['image', '2D Image']) {
+    const result = filterFusionIndex(dataTypes, 'dataTypes', query);
+    assert.equal(result.length, 1);
+    assert.equal(result[0].count, 2);
+    assert.equal(result[0].producers.length, 1);
+    assert.equal(result[0].consumers.length, 2);
+  }
+  const byDataTypeChild = filterFusionIndex(dataTypes, 'dataTypes', 'merge');
+  assert.deepEqual(byDataTypeChild.map(({key, count}) => [key, count]), [['image', 1], ['mask', 1]]);
+  assert.deepEqual(byDataTypeChild[0].producers.map((item) => item.title), ['merge']);
+  assert.deepEqual(byDataTypeChild[0].consumers.map((item) => item.title), ['merge']);
+  assert.deepEqual(byDataTypeChild[1].producers, []);
+  assert.deepEqual(byDataTypeChild[1].consumers.map((item) => item.title), ['merge']);
+  const byConsumer = filterFusionIndex(dataTypes, 'dataTypes', 'blur');
+  assert.equal(byConsumer[0].count, 1);
+  assert.equal(byConsumer[0].producers.length, 0);
+  assert.deepEqual(byConsumer[0].consumers.map((item) => item.title), ['blur']);
+  assert.strictEqual(filterFusionIndex(dataTypes, 'dataTypes', ''), dataTypes);
+
+  const nodes = data.indexes.nodes;
+  assert.deepEqual(filterFusionIndex(nodes, 'nodes', 'merge').map((item) => item.id), ['merge']);
+  assert.deepEqual(filterFusionIndex(nodes, 'nodes', 'missing'), []);
+  assert.strictEqual(filterFusionIndex(nodes, 'nodes', ''), nodes);
+});

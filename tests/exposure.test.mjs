@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildExposureLut, exposureGrayscale} from '../src/components/ExposurePlayground/exposure-core.mjs';
+import {buildExposureLut, exposureGrayscale, exposurePlotPoints} from '../src/components/ExposurePlayground/exposure-core.mjs';
 
 test('0 EV returns identity LUT without mutating input', () => {
   const source = Uint8ClampedArray.from([0, 1, 32, 128, 224, 255]);
@@ -15,6 +15,23 @@ test('±1 EV maps reference sRGB code values correctly', () => {
   const source = Uint8ClampedArray.from([0, 32, 128, 224, 255]);
   assert.deepEqual([...exposureGrayscale(source, 5, 1, +1).pixels], [0, 47, 176, 255, 255]);
   assert.deepEqual([...exposureGrayscale(source, 5, 1, -1).pixels], [0, 20, 92, 164, 188]);
+});
+
+test('plot includes input 255 and maps it through the same coordinates as other points', () => {
+  const {lut} = buildExposureLut(-1);
+  assert.equal(lut[255], 188);
+  const points = exposurePlotPoints(lut);
+  const last = points.at(-1);
+  assert.equal(last.code, 255);
+  assert.equal(last.x, 240);
+  assert.equal(last.y, 240 - 224 * 188 / 255);
+  assert.equal(last.y.toFixed(2), '74.85');
+  assert.deepEqual(points.map((point) => point.code),
+    [...Array.from({length: 32}, (_, index) => index * 8), 255]);
+  for (const point of points) {
+    assert.equal(point.x, 16 + 224 * point.code / 255);
+    assert.equal(point.y, 240 - 224 * lut[point.code] / 255);
+  }
 });
 
 test('highlights clip only after linear-light multiplication', () => {

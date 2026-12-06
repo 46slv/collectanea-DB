@@ -31,6 +31,20 @@ export function buildExposureLut(ev = 0) {
   return {lut, clippedInput};
 }
 
+export function exposurePlotPoint(code, lut) {
+  return {
+    x: 16 + 224 * code / 255,
+    y: 240 - 224 * lut[code] / 255,
+  };
+}
+
+export function exposurePlotPoints(lut) {
+  const codes = [];
+  for (let code = 0; code <= 255; code += 8) codes.push(code);
+  if (codes.at(-1) !== 255) codes.push(255);
+  return codes.map((code) => ({code, ...exposurePlotPoint(code, lut)}));
+}
+
 export function exposureGrayscale(bytes, width, height, ev = 0) {
   if (!(bytes instanceof Uint8ClampedArray) ||
       !Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
