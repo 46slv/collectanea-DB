@@ -163,7 +163,7 @@ export function makeMotionBlur(width, height, options = {}) {
   const start = 0.5 - span / 2;
   const end = 0.5 + span / 2;
   const shutterFrames = Array.from({length: MOTION_SAMPLES}, (_, i) => {
-    const t = MOTION_SAMPLES === 1 ? 0.5 : i / (MOTION_SAMPLES - 1);
+    const t = (i + 0.5) / MOTION_SAMPLES;
     return frameWithObject(background, width, height, o, start + (end - start) * t);
   });
   return {
