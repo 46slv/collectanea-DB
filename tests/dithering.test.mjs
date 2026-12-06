@@ -12,6 +12,28 @@ test('test patterns have exact dimensions and stable endpoints', () => {
   assert.equal(radial[0], 0);
 });
 
+test('radial pattern uses one pixel scale from the shorter dimension', () => {
+  const wide = makeTestPattern(9, 5, 'radial');
+  const wideAt = (x, y) => wide[y * 9 + x];
+  assert.equal(wideAt(4, 2), 1);
+  assert.equal(wideAt(5, 2), 0.5);
+  assert.equal(wideAt(4, 1), 0.5);
+  assert.equal(wideAt(4, 3), 0.5);
+  assert.equal(wideAt(6, 2), 0);
+  assert.equal(wideAt(4, 0), 0);
+  assert.equal(wideAt(0, 2), 0);
+  assert.equal(wideAt(5, 2), wideAt(4, 3), 'Equal pixel radii share intensity');
+
+  const tall = makeTestPattern(5, 9, 'radial');
+  const tallAt = (x, y) => tall[y * 5 + x];
+  assert.equal(tallAt(2, 4), 1);
+  assert.equal(tallAt(1, 4), 0.5);
+  assert.equal(tallAt(2, 3), 0.5);
+  assert.equal(tallAt(0, 4), 0);
+  assert.equal(tallAt(2, 0), 0);
+  assert.equal(tallAt(1, 4), tallAt(2, 3), 'Equal pixel radii share intensity');
+});
+
 test('plain quantization rounds to exactly the requested levels', () => {
   const ramp = makeTestPattern(73, 3);
   const result = processGrayscale(ramp, 73, 3, {levels: 4, method: 'none'});

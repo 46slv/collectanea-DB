@@ -36,9 +36,10 @@ export function makeTestPattern(width, height, source = 'ramp') {
     for (let x = 0; x < width; x += 1) {
       let value = x / Math.max(1, width - 1);
       if (source === 'radial') {
-        const dx = (x - (width - 1) / 2) / Math.max(1, (width - 1) / 2);
-        const dy = (y - (height - 1) / 2) / Math.max(1, (height - 1) / 2);
-        value = 1 - Math.min(1, Math.hypot(dx, dy));
+        const dx = x - (width - 1) / 2;
+        const dy = y - (height - 1) / 2;
+        const radius = Math.max(1, (Math.min(width, height) - 1) / 2);
+        value = 1 - Math.min(1, Math.hypot(dx, dy) / radius);
       }
       pixels[y * width + x] = clamp01(value);
     }

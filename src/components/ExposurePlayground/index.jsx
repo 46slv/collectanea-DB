@@ -2,7 +2,7 @@ import React, {useEffect, useId, useMemo, useRef, useState} from 'react';
 import {
   PREVIEW_WIDTH, PREVIEW_HEIGHT, makeTestPattern, toPreviewBytes,
 } from '../DitheringPlayground/dither-core.mjs';
-import {exposureGrayscale} from './exposure-core.mjs';
+import {exposureGrayscale, exposurePlotPoints} from './exposure-core.mjs';
 import './exposure.css';
 
 const DEFAULTS = Object.freeze({source: 'ramp', ev: 0, zoom: 1});
@@ -31,12 +31,7 @@ function ExposurePreview({kind, label, description, pixels, zoom}) {
 }
 
 function TransferPlot({lut, ev}) {
-  const points = [];
-  for (let code = 0; code <= 255; code += 8) {
-    points.push((16 + 224 * code / 255).toFixed(2) + ',' +
-      (240 - 224 * lut[code] / 255).toFixed(2));
-  }
-  points.push('240,16');
+  const points = exposurePlotPoints(lut).map(({x, y}) => x.toFixed(2) + ',' + y.toFixed(2));
   return <figure className="vp-exposure__plot">
     <figcaption><strong>入力→出力の対応線</strong><span>破線は無補正</span></figcaption>
     <svg viewBox="0 0 256 256" role="img"

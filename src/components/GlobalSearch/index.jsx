@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {useSiteUI} from '../SiteUI';
-import {CONTENT_TYPES, matches, normalize, useCatalog} from '@site/src/data/catalog';
+import {CONTENT_TYPES, useCatalog} from '@site/src/data/catalog';
+import {filterSearchEntries, tagActivationState} from './search-core.mjs';
 
 export default function GlobalSearch() {
   const {searchOpen, setSearchOpen} = useSiteUI();
@@ -23,17 +24,18 @@ export default function GlobalSearch() {
       if (opener?.isConnected && typeof opener.focus === 'function') opener.focus();
     };
   }, [searchOpen]);
-  const results = useMemo(() => (entries || []).filter((e) =>
-    (type === 'all' || e.kind === type) && (tag === 'all' || e.tags?.includes(tag) || e.domain === tag) && matches(e, query)
-  ).sort((a, b) => {
-    const score = (entry) => normalize(entry.title) === normalize(query) ? 0 : normalize(query) && normalize(entry.title).startsWith(normalize(query)) ? 1 : entry.kind === 'tag' ? 3 : 2;
-    return score(a) - score(b) || a.title.localeCompare(b.title, 'ja');
-  }), [entries, query, type, tag]);
+  const results = useMemo(
+    () => filterSearchEntries(entries, {query, type, tag}),
+    [entries, query, type, tag],
+  );
   useEffect(() => {setSelected(0); setLimit(40);}, [query, type, tag]);
   useEffect(() => {document.getElementById(`cc-result-${selected}`)?.scrollIntoView({block: 'nearest'});}, [selected, limit]);
   const activate = (entry) => {
     if (!entry) return;
-    if (entry.kind === 'tag') {setTag(entry.tag); setQuery(''); input.current.focus(); return;}
+    if (entry.kind === 'tag') {
+      const next = tagActivationState(entry, type);
+      setType(next.type); setTag(next.tag); setQuery(next.query); input.current.focus(); return;
+    }
     setSearchOpen(false);
     // A real processed permalink, including baseUrl. Native navigation preserves normal URL behavior.
     window.location.assign(entry.href);

@@ -1,6 +1,7 @@
 import React, {useMemo, useState} from 'react';
 import Link from '@docusaurus/Link';
-import {normalize, useCatalog} from '@site/src/data/catalog';
+import {useCatalog} from '@site/src/data/catalog';
+import {display, filterFusionIndex, isGroupedMode} from './filter-core.mjs';
 
 const MODES = {
   'node-a-z': 'nodes',
@@ -13,19 +14,6 @@ const MODES = {
   'by-resolve-surface': 'resolveSurfaces',
   'by-familiar-app': 'familiarApps',
 };
-const labels = {
-  image: '2D Image', mask: 'Mask', shape: 'Shape', 'particle-set': 'Particle set',
-  'classic-3d-scene': 'Classic 3D scene', 'usd-scene': 'USD scene', 'deep-image': 'Deep image',
-  fusion: 'Fusion', edit: 'Edit', color: 'Color', fairlight: 'Fairlight', media: 'Media', deliver: 'Deliver',
-  'after-effects': 'After Effects', photoshop: 'Photoshop', 'premiere-pro': 'Premiere Pro', nuke: 'Nuke',
-  composite: '合成する', position: '位置を動かす', resize: '解像度を変える', animate: 'アニメーションを付ける',
-  automate: '自動化する', 'link-values': '値を連動する', reuse: '再利用する', track: 'トラッキングする',
-  particles: 'パーティクルを扱う', debug: '診断する', performance: '軽くする / 高速化する',
-  'color-correct': '色を補正する', key: 'キーイングする', text: 'テキストを作る', template: 'テンプレート化する',
-};
-const display = (key = '') => labels[key] || String(key).replace(/[-_]+/g, ' ');
-const textFor = (value) => normalize(JSON.stringify(value));
-
 export function fusionIndexMode(page) {
   if (!page || page.material !== 'fusion' || page.segments?.[0] !== 'index') return null;
   return MODES[page.segments.at(-1)] || null;
@@ -63,11 +51,8 @@ export default function FusionIndexExplorer({mode}) {
   const {indexes = {}} = useCatalog();
   const [query, setQuery] = useState('');
   const source = indexes[mode] || [];
-  const items = useMemo(() => {
-    if (!normalize(query)) return source;
-    return source.filter((entry) => textFor(entry).includes(normalize(query)));
-  }, [source, query]);
-  const grouped = !['nodes', 'concepts', 'glossary'].includes(mode);
+  const items = useMemo(() => filterFusionIndex(source, mode, query), [source, mode, query]);
+  const grouped = isGroupedMode(mode);
   return <section className="cc-fusion-index" data-cc-fusion-index={mode}>
     <div className="cc-fusion-index-toolbar">
       <label>この索引を絞り込む<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="名前・用語・用途・Node…" /></label>
